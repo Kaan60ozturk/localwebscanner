@@ -10,23 +10,26 @@ export interface PingResult {
 }
 
 /**
- * Ping a single host once with a short timeout. Uses the system `ping` binary
- * so it works without elevated privileges on Windows, macOS and Linux.
+ * Ping a single host with a short timeout. Uses the system `ping` binary so it
+ * works without elevated privileges on Windows, macOS and Linux.
  *
- * We rely on stdout inspection rather than exit codes: on Windows `ping` can
- * exit 0 even for "Destination host unreachable", so a positive result is only
- * trusted when a TTL / reply line is present.
+ * Two echoes are sent per host on purpose: phones and tablets in Wi-Fi
+ * power-save can take 500ms–2s to wake on first contact, so the first packet
+ * wakes the radio and the second catches the reply — a single probe misses
+ * most sleeping devices. We rely on stdout inspection rather than exit codes:
+ * Windows `ping` can exit 0 even for "Destination host unreachable", so a hit
+ * is only trusted when a TTL / reply line is present.
  */
-export function pingHost(ip: string, timeoutMs = 800): Promise<PingResult> {
+export function pingHost(ip: string, timeoutMs = 1000): Promise<PingResult> {
   const args =
     platform === 'win32'
-      ? ['-n', '1', '-w', String(timeoutMs), ip]
+      ? ['-n', '2', '-w', String(timeoutMs), ip]
       : platform === 'darwin'
-        ? ['-c', '1', '-t', '1', ip] // macOS: -t is TTL/deadline seconds
-        : ['-c', '1', '-W', '1', ip] // linux: -W wait seconds
+        ? ['-c', '2', '-t', '3', ip] // macOS: -t = total seconds before exit
+        : ['-c', '2', '-W', '1', ip] // linux: -W wait seconds per reply
 
   return new Promise((resolve) => {
-    execFile('ping', args, { timeout: timeoutMs + 1200, windowsHide: true }, (_err, stdout) => {
+    execFile('ping', args, { timeout: timeoutMs * 2 + 1500, windowsHide: true }, (_err, stdout) => {
       const out = stdout ?? ''
       const alive = /ttl[=:]/i.test(out) || /bytes from/i.test(out)
       let latencyMs: number | null = null
@@ -48,8 +51,8 @@ export async function pingSweep(
   hosts: string[],
   opts: { concurrency?: number; timeoutMs?: number; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<PingResult[]> {
-  const concurrency = opts.concurrency ?? 48
-  const timeoutMs = opts.timeoutMs ?? 800
+  const concurrency = opts.concurrency ?? 56
+  const timeoutMs = opts.timeoutMs ?? 1000
   const total = hosts.length
   const results: PingResult[] = []
   let index = 0
