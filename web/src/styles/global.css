@@ -1,0 +1,309 @@
+/*
+ * EvRadar design system — a "Jarvis" command-console aesthetic.
+ * Dark-first, cyan-accented, glass panels over a faint grid. Both themes are
+ * hand-tuned; the categorical series colours are the data-viz reference palette,
+ * validated against these exact surfaces for CVD-safety and contrast.
+ */
+
+:root {
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', 'Consolas', monospace;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --gap: 18px;
+
+  /* Fixed status palette (never themed) */
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #e5484d;
+}
+
+/* ---- Dark theme (default) ---- */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page: #05080c;
+  --surface: #0b1016;
+  --panel: #0e1620;
+  --panel-2: #121d29;
+  --panel-hover: #16222f;
+
+  --text-primary: #e9f3fa;
+  --text-secondary: #93a7b8;
+  --text-muted: #5d7183;
+
+  --accent: #35e4ff;
+  --accent-solid: #17b6d6;
+  --accent-ink: #041014;
+  --accent-glow: rgba(53, 228, 255, 0.55);
+  --accent-wash: rgba(53, 228, 255, 0.08);
+
+  --border: rgba(120, 205, 235, 0.14);
+  --border-strong: rgba(120, 205, 235, 0.28);
+  --grid: rgba(120, 205, 235, 0.05);
+  --shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.8);
+
+  /* Categorical series — validated dark set */
+  --series-1: #3987e5;
+  --series-2: #199e70;
+  --series-3: #c98500;
+  --series-4: #008300;
+  --series-5: #9085e9;
+  --series-6: #e66767;
+  --series-7: #d55181;
+  --series-8: #d95926;
+}
+
+/* ---- Light theme ---- */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --page: #e9eef4;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f3f7fb;
+  --panel-hover: #eef3f9;
+
+  --text-primary: #0a1722;
+  --text-secondary: #46596a;
+  --text-muted: #6f8496;
+
+  --accent: #0a91b1;
+  --accent-solid: #0a91b1;
+  --accent-ink: #ffffff;
+  --accent-glow: rgba(10, 145, 177, 0.35);
+  --accent-wash: rgba(10, 145, 177, 0.09);
+
+  --border: rgba(10, 45, 65, 0.12);
+  --border-strong: rgba(10, 45, 65, 0.24);
+  --grid: rgba(10, 45, 65, 0.06);
+  --shadow: 0 20px 45px -24px rgba(20, 50, 80, 0.45);
+
+  /* Categorical series — validated light set */
+  --series-1: #2a78d6;
+  --series-2: #1baf7a;
+  --series-3: #eda100;
+  --series-4: #008300;
+  --series-5: #4a3aa7;
+  --series-6: #e34948;
+  --series-7: #e87ba4;
+  --series-8: #eb6834;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  background: var(--page);
+  background-image:
+    radial-gradient(circle at 12% -10%, var(--accent-wash), transparent 45%),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* ---- Layout primitives ---- */
+
+.panel {
+  background: linear-gradient(180deg, var(--panel), var(--panel-2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.panel-pad {
+  padding: 18px 20px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.panel-title::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+/* ---- Buttons ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--panel-2);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.08s;
+}
+.btn:hover {
+  background: var(--panel-hover);
+  border-color: var(--accent);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, var(--accent), var(--accent-solid));
+  color: var(--accent-ink);
+  border-color: transparent;
+  box-shadow: 0 0 22px -4px var(--accent-glow);
+  font-weight: 650;
+}
+.btn-primary:hover {
+  filter: brightness(1.07);
+  border-color: transparent;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+/* ---- Chips / pills ---- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  background: var(--panel-2);
+}
+.chip-good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.chip-critical { color: var(--critical); border-color: color-mix(in srgb, var(--critical) 50%, transparent); }
+.chip-accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ---- Inputs ---- */
+
+.field {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--page);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+}
+label.form-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+
+/* ---- Animations ---- */
+
+@keyframes radar-sweep {
+  to { transform: rotate(360deg); }
+}
+@keyframes blip-in {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+  60% { transform: translate(-50%, -50%) scale(1.35); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+@keyframes alarm-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--critical) 70%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--critical) 0%, transparent); }
+}
+@keyframes ping-ring {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---- Scrollbars ---- */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent-solid); background-clip: padding-box; }
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--text-muted); }
+.secondary { color: var(--text-secondary); }

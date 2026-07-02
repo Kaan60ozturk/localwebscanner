@@ -1,0 +1,36 @@
+{
+  "name": "evradar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "See who is on your Wi-Fi — a private, self-hosted network radar with a Jarvis-style dashboard.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n web,api -c cyan,magenta \"vite\" \"tsx watch server/src/index.ts\"",
+    "build": "vite build",
+    "start": "npm run build && tsx server/src/index.ts",
+    "serve": "tsx server/src/index.ts",
+    "update-oui": "tsx scripts/update-oui.ts",
+    "typecheck": "tsc -p web/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "open": "^10.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

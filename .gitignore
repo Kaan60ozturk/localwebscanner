@@ -1,0 +1,16 @@
+node_modules/
+dist/
+server/public/
+*.log
+
+# Local runtime data (device memory + settings) — never commit a user's network data
+data/store.json
+data/settings.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.local
+.env

@@ -1,0 +1,314 @@
+import { useMemo, useState } from 'react'
+import type { Device } from '../../../shared/types'
+import type { AiIdentifyResult } from '../../../shared/types'
+import { isPrivateMac } from '../../../shared/mac'
+import { useI18n, formatRelative } from '../i18n'
+import { deviceName, ipSort } from '../util'
+import { patchDevice, forgetDevice, identifyDevice } from '../api'
+import { IconDevice, IconPhone, IconRouter, IconShield, IconRadar, IconSearch, IconClose, IconTrash, IconSpark, IconAlert, IconCheck } from './icons'
+
+type Filter = 'all' | 'online' | 'unknown'
+
+function DeviceIcon({ d }: { d: Device }) {
+  if (d.isSelf) return <IconRadar />
+  if (d.isGateway) return <IconRouter />
+  if (d.trust === 'trusted') return <IconShield />
+  if (isPrivateMac(d.mac)) return <IconPhone />
+  return <IconDevice />
+}
+
+function iconClass(d: Device): string {
+  if (d.isSelf) return 'you'
+  if (d.isGateway) return 'gateway'
+  if (d.trust === 'trusted') return 'trusted'
+  return 'unknown'
+}
+
+export function DeviceList({
+  devices,
+  newIds,
+  selectedId,
+  onSelect,
+  onPatch,
+  onRemove,
+  aiEnabled,
+}: {
+  devices: Device[]
+  newIds: Set<string>
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+  onPatch: (d: Device) => void
+  onRemove: (id: string) => void
+  aiEnabled: boolean
+}) {
+  const { t } = useI18n()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return devices
+      .filter((d) => {
+        if (filter === 'online' && !d.online) return false
+        if (filter === 'unknown' && (d.trust !== 'unknown' || d.isSelf)) return false
+        if (!q) return true
+        const hay = `${d.label ?? ''} ${d.hostname ?? ''} ${d.vendor ?? ''} ${d.ip} ${d.mac ?? ''}`.toLowerCase()
+        return hay.includes(q)
+      })
+      .sort((a, b) => {
+        if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1
+        if (a.isGateway !== b.isGateway) return a.isGateway ? -1 : 1
+        return ipSort(a.ip, b.ip)
+      })
+  }, [devices, query, filter])
+
+  const selected = selectedId ? devices.find((d) => d.id === selectedId) ?? null : null
+
+  return (
+    <div className="panel panel-pad">
+      <div className="panel-title" style={{ marginBottom: 12 }}>
+        {t('devices.title')}
+        <span className="secondary" style={{ fontWeight: 500, letterSpacing: 0 }}>
+          · {devices.length}
+        </span>
+      </div>
+
+      <div className="dev-toolbar">
+        <div style={{ position: 'relative', flex: 1 }}>
+          <IconSearch
+            style={{ position: 'absolute', left: 11, top: 11, color: 'var(--text-muted)' }}
+            width={16}
+            height={16}
+          />
+          <input
+            className="field"
+            style={{ paddingLeft: 34 }}
+            placeholder={t('devices.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="seg">
+          {(['all', 'online', 'unknown'] as Filter[]).map((f) => (
+            <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
+              {t(`devices.filter${f[0]!.toUpperCase()}${f.slice(1)}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="log-empty" style={{ padding: '18px 4px' }}>
+          {t('devices.empty')}
+        </div>
+      ) : (
+        <div className="dev-list">
+          {filtered.map((d) => (
+            <div
+              key={d.id}
+              className={`dev-row ${selectedId === d.id ? 'sel' : ''} ${newIds.has(d.id) ? 'newdev' : ''}`}
+              onClick={() => onSelect(d.id)}
+            >
+              <div className={`dev-ico ${iconClass(d)}`}>
+                <DeviceIcon d={d} />
+              </div>
+              <div className="dev-main">
+                <div className="dev-name">
+                  {deviceName(d, t('devices.unknownVendor'))}
+                  {d.isSelf && <span className="chip chip-accent">{t('common.you')}</span>}
+                  {newIds.has(d.id) && <span className="chip chip-critical">{t('trust.unknown')}</span>}
+                </div>
+                <div className="dev-meta mono">
+                  {d.ip}
+                  {d.mac ? ` · ${d.mac}` : ''}
+                </div>
+              </div>
+              <div className="dev-right">
+                <span className={`dev-dot ${d.online ? 'on' : 'off'}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selected && (
+        <DeviceDetail
+          key={selected.id}
+          device={selected}
+          isNew={newIds.has(selected.id)}
+          aiEnabled={aiEnabled}
+          onClose={() => onSelect(null)}
+          onPatch={onPatch}
+          onRemove={(id) => {
+            onRemove(id)
+            onSelect(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function DeviceDetail({
+  device,
+  isNew,
+  aiEnabled,
+  onClose,
+  onPatch,
+  onRemove,
+}: {
+  device: Device
+  isNew: boolean
+  aiEnabled: boolean
+  onClose: () => void
+  onPatch: (d: Device) => void
+  onRemove: (id: string) => void
+}) {
+  const { t, lang } = useI18n()
+  const [draft, setDraft] = useState(device.label ?? '')
+  const [ai, setAi] = useState<AiIdentifyResult | null>(null)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState<string | null>(null)
+
+  const saveName = async () => {
+    const label = draft.trim() || null
+    if (label === (device.label ?? null)) return
+    try {
+      onPatch(await patchDevice(device.id, { label }))
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const setTrust = async (trust: Device['trust']) => {
+    try {
+      onPatch(await patchDevice(device.id, { trust }))
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const runAi = async () => {
+    setAiLoading(true)
+    setAiError(null)
+    try {
+      setAi(await identifyDevice(device.id))
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setAiLoading(false)
+    }
+  }
+
+  const rows: Array<[string, string]> = [
+    ['IP', device.ip],
+    ['MAC', device.mac ?? '—'],
+    [t('devices.vendor'), device.vendor ?? (isPrivateMac(device.mac) ? t('devices.privateMac') : '—')],
+    ['Hostname', device.hostname ?? '—'],
+    [t('devices.firstSeen'), formatRelative(device.firstSeen, lang)],
+    [t('devices.lastSeen'), formatRelative(device.lastSeen, lang)],
+  ]
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-head">
+          <div className="detail-hero">
+            <div className={`dev-ico ${iconClass(device)}`}>
+              <DeviceIcon d={device} />
+            </div>
+            <div>
+              <h2>{deviceName(device, t('devices.unknownVendor'))}</h2>
+              <div className="dev-meta">
+                <span className={`chip ${device.online ? 'chip-good' : ''}`}>
+                  {device.online ? t('devices.online') : t('devices.offline')}
+                </span>{' '}
+                {isNew && <span className="chip chip-critical">{t('alarm.title')}</span>}
+              </div>
+            </div>
+          </div>
+          <button className="btn icon-btn btn-ghost" onClick={onClose} aria-label={t('device.close')}>
+            <IconClose />
+          </button>
+        </div>
+
+        <label className="form-label">{t('device.rename')}</label>
+        <div className="dev-toolbar" style={{ marginBottom: 18 }}>
+          <input
+            className="field"
+            placeholder={t('device.namePlaceholder')}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && saveName()}
+            onBlur={saveName}
+          />
+        </div>
+
+        <div className="detail-rows">
+          {rows.map(([k, v]) => (
+            <div className="detail-row" key={k}>
+              <span className="k">{k}</span>
+              <span className="v mono">{v}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="detail-actions">
+          <div className="row">
+            {device.trust === 'trusted' ? (
+              <button className="btn" onClick={() => setTrust('unknown')}>
+                {t('device.markUnknown')}
+              </button>
+            ) : (
+              <button className="btn" onClick={() => setTrust('trusted')}>
+                <IconCheck /> {t('device.markTrusted')}
+              </button>
+            )}
+            {!device.isSelf && (
+              <button
+                className="btn btn-ghost"
+                onClick={() => {
+                  if (confirm(t('device.forgetConfirm'))) {
+                    forgetDevice(device.id).finally(() => onRemove(device.id))
+                  }
+                }}
+              >
+                <IconTrash /> {t('device.forget')}
+              </button>
+            )}
+          </div>
+
+          {aiEnabled && (
+            <button className="btn btn-primary" onClick={runAi} disabled={aiLoading}>
+              {aiLoading ? (
+                <>
+                  <span className="spinner" /> {t('device.identifying')}
+                </>
+              ) : (
+                <>
+                  <IconSpark /> {t('device.identify')}
+                </>
+              )}
+            </button>
+          )}
+
+          {ai && (
+            <div className="ai-card">
+              <div className="guess">
+                {t('device.aiGuess')}: {ai.guess}
+              </div>
+              <div className="why">{ai.reasoning}</div>
+              {ai.securityNote && (
+                <div className="sec">
+                  <IconAlert width={16} height={16} />
+                  {ai.securityNote}
+                </div>
+              )}
+            </div>
+          )}
+          {aiError && <div className="test-result fail">{aiError}</div>}
+        </div>
+      </div>
+    </div>
+  )
+}

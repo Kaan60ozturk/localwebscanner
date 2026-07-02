@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { Device, ScanEvent } from '../../../shared/types'
+import { fetchDevices, startScan as apiStartScan } from '../api'
+
+export interface LogEntry {
+  id: number
+  kind: 'start' | 'found' | 'new' | 'done'
+  ip?: string
+  name?: string
+  subnet?: string
+  count?: number
+}
+
+export interface ScanState {
+  devices: Record<string, Device>
+  scanning: boolean
+  progress: { done: number; total: number } | null
+  subnet: string | null
+  durationMs: number | null
+  newIds: Set<string>
+  log: LogEntry[]
+  logSeq: number
+  error: string | null
+}
+
+const INITIAL: ScanState = {
+  devices: {},
+  scanning: false,
+  progress: null,
+  subnet: null,
+  durationMs: null,
+  newIds: new Set(),
+  log: [],
+  logSeq: 0,
+  error: null,
+}
+
+export function useScan() {
+  const [state, setState] = useState<ScanState>(INITIAL)
+
+  const setDevicesFromList = useCallback((list: Device[]) => {
+    const map: Record<string, Device> = {}
+    for (const d of list) map[d.id] = d
+    setState((s) => ({ ...s, devices: map }))
+  }, [])
+
+  // Initial device load (device memory persists across restarts).
+  useEffect(() => {
+    fetchDevices().then(setDevicesFromList).catch(() => {})
+  }, [setDevicesFromList])
+
+  // Persistent SSE connection; the server streams live scan events here.
+  useEffect(() => {
+    const es = new EventSource('/api/scan/stream')
+    es.onmessage = (msg) => {
+      let event: ScanEvent
+      try {
+        event = JSON.parse(msg.data) as ScanEvent
+      } catch {
+        return
+      }
+      setState((s) => reduce(s, event))
+      // After a scan, reconcile with the server's authoritative list so
+      // remembered offline devices reappear and migrated id-ghosts are dropped.
+      if (event.type === 'done') fetchDevices().then(setDevicesFromList).catch(() => {})
+    }
+    es.onerror = () => {
+      // EventSource auto-reconnects; nothing to do.
+    }
+    return () => es.close()
+  }, [setDevicesFromList])
+
+  const startScan = useCallback(async () => {
+    setState((s) => ({ ...s, error: null, newIds: new Set() }))
+    try {
+      await apiStartScan()
+    } catch (err) {
+      setState((s) => ({ ...s, error: err instanceof Error ? err.message : String(err) }))
+    }
+  }, [])
+
+  const patchLocal = useCallback((device: Device) => {
+    setState((s) => ({ ...s, devices: { ...s.devices, [device.id]: device } }))
+  }, [])
+
+  const removeLocal = useCallback((id: string) => {
+    setState((s) => {
+      const devices = { ...s.devices }
+      delete devices[id]
+      const newIds = new Set(s.newIds)
+      newIds.delete(id)
+      return { ...s, devices, newIds }
+    })
+  }, [])
+
+  const dismissAlarm = useCallback(() => {
+    setState((s) => ({ ...s, newIds: new Set() }))
+  }, [])
+
+  return { state, startScan, patchLocal, removeLocal, dismissAlarm }
+}
+
+/** Prepend a log entry, keeping the reducer pure (safe under StrictMode). */
+function withLog(s: ScanState, entry: Omit<LogEntry, 'id'>): Pick<ScanState, 'log' | 'logSeq'> {
+  return {
+    log: [{ id: s.logSeq, ...entry }, ...s.log].slice(0, 60),
+    logSeq: s.logSeq + 1,
+  }
+}
+
+function reduce(s: ScanState, event: ScanEvent): ScanState {
+  switch (event.type) {
+    case 'start':
+      return {
+        ...s,
+        scanning: true,
+        progress: { done: 0, total: event.total },
+        subnet: event.subnet,
+        durationMs: null,
+        newIds: new Set(),
+        error: null,
+        ...withLog(s, { kind: 'start', subnet: event.subnet }),
+      }
+    case 'progress':
+      return { ...s, progress: { done: event.scanned, total: event.total } }
+    case 'device': {
+      const name =
+        event.device.label || event.device.hostname || event.device.vendor || event.device.ip
+      const newIds = new Set(s.newIds)
+      if (event.isNew && !event.device.isSelf) newIds.add(event.device.id)
+      return {
+        ...s,
+        devices: { ...s.devices, [event.device.id]: event.device },
+        newIds,
+        ...withLog(s, { kind: event.isNew ? 'new' : 'found', ip: event.device.ip, name }),
+      }
+    }
+    case 'done': {
+      // Keep remembered devices visible: mark everything offline, then overlay
+      // the devices detected this scan. A server refetch reconciles afterwards.
+      const map: Record<string, Device> = {}
+      for (const [id, d] of Object.entries(s.devices)) map[id] = { ...d, online: false }
+      for (const d of event.devices) map[d.id] = d
+      return {
+        ...s,
+        scanning: false,
+        devices: map,
+        durationMs: event.durationMs,
+        progress: null,
+        ...withLog(s, { kind: 'done', count: event.devices.length }),
+      }
+    }
+    case 'error':
+      return { ...s, scanning: false, progress: null, error: event.message }
+    default:
+      return s
+  }
+}
