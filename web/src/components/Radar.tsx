@@ -4,10 +4,25 @@ import { useI18n } from '../i18n'
 import { deviceName } from '../util'
 import { IconRadar } from './icons'
 
-function hash(s: string): number {
-  let h = 0
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0
-  return h
+/**
+ * Position is real, not random:
+ *  - radius  = network latency (ping). Low latency sits near the centre ("close"),
+ *    slow devices sit further out; devices reachable only via ARP (no ping reply)
+ *    sit on the outer edge. Self is the centre.
+ *  - angle   = a stable slot derived from the device's IP, so a device always
+ *    lands in the same spot and never overlaps another (IPs are unique). The ×47
+ *    permutation spreads sequential IPs apart instead of bunching them up.
+ */
+function angleFor(ip: string): number {
+  const octet = Number(ip.split('.')[3])
+  const slot = (((Number.isFinite(octet) ? octet : 0) * 47) % 256) / 256
+  return slot * Math.PI * 2 - Math.PI / 2
+}
+
+function radiusFor(d: Device): number {
+  if (d.latencyMs == null) return d.isGateway ? 0.26 : 0.92 // ARP-only / quiet → outer
+  const latency = Math.min(Math.max(d.latencyMs, 0), 250)
+  return 0.3 + (latency / 250) * 0.6 // 0.30 (fast) → 0.90 (slow); phones spread across the band
 }
 
 interface Placed {
@@ -45,10 +60,9 @@ export function Radar({
   const { self, placed } = useMemo(() => {
     const self = devices.find((d) => d.isSelf) ?? null
     const others = devices.filter((d) => !d.isSelf)
-    const n = Math.max(others.length, 1)
-    const placed: Placed[] = others.map((device, i) => {
-      const angle = (i / n) * Math.PI * 2 - Math.PI / 2 + (hash(device.id) % 30) * 0.01
-      const r = device.isGateway ? 22 : 36 + (hash(device.id) % 42)
+    const placed: Placed[] = others.map((device) => {
+      const angle = angleFor(device.ip)
+      const rf = radiusFor(device)
       const cls = newIds.has(device.id)
         ? 'blip-alarm'
         : device.isGateway
@@ -58,8 +72,8 @@ export function Radar({
             : 'blip-unknown'
       return {
         device,
-        x: 50 + r * 0.5 * Math.cos(angle),
-        y: 50 + r * 0.5 * Math.sin(angle),
+        x: 50 + rf * 44 * Math.cos(angle),
+        y: 50 + rf * 44 * Math.sin(angle),
         cls,
       }
     })
@@ -114,7 +128,9 @@ export function Radar({
             }`}
             style={{ left: `${p.x}%`, top: `${p.y}%`, animationDelay: `${Math.min(i * 40, 900)}ms` }}
             onClick={() => onSelect(p.device.id)}
-            title={`${deviceName(p.device, t('devices.unknownVendor'))} · ${p.device.ip}`}
+            title={`${deviceName(p.device, t('devices.unknownVendor'))} · ${p.device.ip}${
+              p.device.latencyMs != null ? ` · ${Math.round(p.device.latencyMs)}ms` : ''
+            }`}
           >
             <div className="core" />
           </div>
@@ -139,6 +155,8 @@ export function Radar({
           <i /> {t('radar.legendUnknown')}
         </span>
       </div>
+
+      <div className="radar-hint">{t('radar.distanceHint')}</div>
 
       <div className="radar-controls">
         {scanning && progress && (

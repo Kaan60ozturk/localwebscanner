@@ -36,8 +36,12 @@ export function pingHost(ip: string, timeoutMs = 1000): Promise<PingResult> {
       // Keyword-agnostic: Windows localises the "time" label (TR "süre", DE
       // "Zeit", …) and some locales use a comma decimal. Match "<n> ms" after
       // an = or < sign, which the "ms" unit anchors regardless of language.
-      const m = out.match(/[=<]\s*([\d.,]+)\s*ms/i)
-      if (m && m[1]) latencyMs = Number.parseFloat(m[1].replace(',', '.'))
+      // Take the minimum across both echoes — the first often reflects the
+      // radio waking up, so the warmed reply is the more representative latency.
+      for (const m of out.matchAll(/[=<]\s*([\d.,]+)\s*ms/gi)) {
+        const v = Number.parseFloat((m[1] ?? '').replace(',', '.'))
+        if (Number.isFinite(v)) latencyMs = latencyMs == null ? v : Math.min(latencyMs, v)
+      }
       resolve({ ip, alive, latencyMs })
     })
   })

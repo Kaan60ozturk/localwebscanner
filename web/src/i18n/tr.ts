@@ -30,6 +30,7 @@ export const tr: Dict = {
   'radar.legendTrusted': 'Güvenilir',
   'radar.legendUnknown': 'Bilinmeyen',
   'radar.legendGateway': 'Modem',
+  'radar.distanceHint': 'Merkeze yakınlık = düşük gecikme (ping). Modem genelde en yakın, yavaş cihazlar dışta.',
 
   'devices.title': 'Cihazlar',
   'devices.search': 'Cihaz ara…',

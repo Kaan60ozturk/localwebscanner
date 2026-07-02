@@ -30,6 +30,7 @@ export const en: Dict = {
   'radar.legendTrusted': 'Trusted',
   'radar.legendUnknown': 'Unknown',
   'radar.legendGateway': 'Router',
+  'radar.distanceHint': 'Closer to centre = lower latency (ping). The router is usually nearest, slow devices sit further out.',
 
   'devices.title': 'Devices',
   'devices.search': 'Search devices…',
