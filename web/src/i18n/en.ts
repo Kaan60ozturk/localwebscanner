@@ -90,6 +90,20 @@ export const en: Dict = {
   'service.camera': 'IP camera',
   'service.upnp': 'UPnP service',
 
+  'device.activity': 'Activity (when it’s usually on)',
+  'activity.empty': 'Not enough data yet. As continuous monitoring runs, this device’s active hours will appear here.',
+  'activity.usuallyActive': 'Usually active around {range}',
+
+  'settings.monitor.title': 'Continuous Monitoring',
+  'settings.monitor.intro':
+    'EvRadar quietly re-scans in the background at a regular interval, so sleeping devices get caught the moment they briefly wake — building a complete picture of your network over time. Off by default; it only runs if you turn it on.',
+  'settings.monitor.enable': 'Enable background scanning',
+  'settings.monitor.interval': 'Scan interval',
+  'settings.monitor.everyMin': 'every {m} min',
+  'settings.monitor.notify': 'Notify when a new device joins',
+  'settings.monitor.note':
+    'Everything stays local; no data leaves your machine. Your browser will ask permission once for notifications.',
+
   'alarm.title': 'UNKNOWN DEVICE',
   'alarm.body': '{count} never-before-seen devices joined the network.',
   'alarm.single': 'A never-before-seen device joined the network.',

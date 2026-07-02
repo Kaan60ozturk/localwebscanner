@@ -6,6 +6,7 @@ server/public/
 # Local runtime data (device memory + settings) — never commit a user's network data
 data/store.json
 data/settings.json
+data/presence.json
 
 # OS / editor
 .DS_Store

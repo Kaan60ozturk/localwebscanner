@@ -4,6 +4,7 @@ import path from 'node:path'
 import { api } from './routes/api.js'
 import { PUBLIC_DIR, ensureDataDir } from './paths.js'
 import { detectLocalNetwork } from './scanner/network.js'
+import { reconcileScheduler } from './scanner/scheduler.js'
 
 const PORT = Number(process.env.PORT ?? 4777)
 
@@ -68,6 +69,9 @@ async function main() {
       // Auto-open the browser for non-technical users. Best-effort only.
       void openBrowser(url)
     }
+
+    // Resume background presence monitoring if the user left it enabled.
+    reconcileScheduler()
   })
 }
 

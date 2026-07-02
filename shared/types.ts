@@ -49,11 +49,19 @@ export interface Device {
 
 /** A live event streamed from the server while a scan runs. */
 export type ScanEvent =
-  | { type: 'start'; total: number; subnet: string; ts: number }
+  | { type: 'start'; total: number; subnet: string; ts: number; trigger: 'manual' | 'heartbeat' }
   | { type: 'progress'; scanned: number; total: number }
   | { type: 'device'; device: Device; isNew: boolean }
   | { type: 'done'; devices: Device[]; durationMs: number; ts: number }
   | { type: 'error'; message: string }
+
+/** Per-device activity history: how often it was seen online by hour of day. */
+export interface DevicePresence {
+  /** 24 slots — times this device was seen online in that hour of the day. */
+  hours: number[]
+  /** 24 slots — total scans recorded in that hour of the day (the denominator). */
+  hourSamples: number[]
+}
 
 /** Persisted user settings. */
 export interface Settings {
@@ -64,6 +72,12 @@ export interface Settings {
   /** BYOK API key. Stored locally only; never sent anywhere except the chosen provider. */
   aiApiKey: string
   aiModel: string
+  /** Opt-in background heartbeat that re-scans periodically to catch devices as they wake. */
+  presenceMonitoring: boolean
+  /** Minutes between background scans when monitoring is on. */
+  presenceIntervalMinutes: number
+  /** Browser notification when a never-before-seen device joins. */
+  notifyNewDevices: boolean
 }
 
 export interface AiIdentifyRequest {
@@ -88,4 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
   aiProvider: 'none',
   aiApiKey: '',
   aiModel: '',
+  presenceMonitoring: false,
+  presenceIntervalMinutes: 5,
+  notifyNewDevices: false,
 }

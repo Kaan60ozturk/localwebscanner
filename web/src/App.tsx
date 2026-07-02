@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './styles/app.css'
-import { I18nProvider, type Lang } from './i18n'
+import { I18nProvider, useI18n, type Lang } from './i18n'
 import { useScan } from './hooks/useScan'
+import { deviceName } from './util'
 import { getSettings, saveSettings, type PublicSettings } from './api'
 import { TopBar } from './components/TopBar'
 import { Radar } from './components/Radar'
@@ -97,12 +98,37 @@ function App({
   settings: PublicSettings | null
   onSettingsChange: (s: PublicSettings) => void
 }) {
+  const { t } = useI18n()
   const { state, startScan, patchLocal, removeLocal, dismissAlarm } = useScan()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const notifiedRef = useRef<Set<string>>(new Set())
 
   const devices = useMemo(() => Object.values(state.devices), [state.devices])
   const aiEnabled = (settings?.aiProvider ?? 'none') !== 'none' && (settings?.aiKeySet ?? false)
+
+  // Browser notification when a never-before-seen device joins (opt-in), fired
+  // only while the tab is in the background so it doesn't double up with the
+  // on-screen alarm banner.
+  useEffect(() => {
+    if (!settings?.notifyNewDevices) return
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    if (!document.hidden) return
+    for (const id of state.newIds) {
+      if (notifiedRef.current.has(id)) continue
+      notifiedRef.current.add(id)
+      const dev = state.devices[id]
+      if (!dev) continue
+      try {
+        // eslint-disable-next-line no-new
+        new Notification(`EvRadar — ${t('alarm.title')}`, {
+          body: `${deviceName(dev, t('devices.unknownVendor'))} · ${dev.ip}`,
+        })
+      } catch {
+        /* notifications unavailable */
+      }
+    }
+  }, [state.newIds, state.devices, settings, t])
 
   return (
     <div className="app-shell">

@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { Settings } from '../../../shared/types'
+
+function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={`switch ${checked ? 'on' : ''}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="knob" />
+    </button>
+  )
+}
 import { useI18n, type Lang } from '../i18n'
 import { saveSettings, testAi, fetchAbout, type PublicSettings } from '../api'
 import { IconClose, IconCheck, IconSpark } from './icons'
@@ -33,9 +47,32 @@ export function SettingsDrawer({
   const [about, setAbout] = useState<{ version: string; ouiEntries: number } | null>(null)
   const keySet = settings?.aiKeySet ?? false
 
+  const [monitoring, setMonitoring] = useState(settings?.presenceMonitoring ?? false)
+  const [intervalMin, setIntervalMin] = useState(settings?.presenceIntervalMinutes ?? 5)
+  const [notify, setNotify] = useState(settings?.notifyNewDevices ?? false)
+
   useEffect(() => {
     fetchAbout().then(setAbout).catch(() => {})
   }, [])
+
+  const applyMonitoring = (patch: Partial<Settings>) => {
+    void saveSettings(patch).then(onSettingsChange).catch(() => {})
+  }
+  const toggleMonitoring = (v: boolean) => {
+    setMonitoring(v)
+    applyMonitoring({ presenceMonitoring: v })
+  }
+  const changeInterval = (v: number) => {
+    setIntervalMin(v)
+    applyMonitoring({ presenceIntervalMinutes: v })
+  }
+  const toggleNotify = (v: boolean) => {
+    setNotify(v)
+    if (v && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      void Notification.requestPermission()
+    }
+    applyMonitoring({ notifyNewDevices: v })
+  }
 
   const persist = async (): Promise<PublicSettings> => {
     const patch: Partial<Settings> = { aiProvider: provider, aiModel: model }
@@ -101,6 +138,42 @@ export function SettingsDrawer({
                 {t('settings.themeLight')}
               </button>
             </div>
+          </div>
+        </div>
+
+        {/* Continuous monitoring */}
+        <div className="settings-section">
+          <h3>{t('settings.monitor.title')}</h3>
+          <p className="secondary" style={{ fontSize: 13, lineHeight: 1.55, marginTop: 0 }}>
+            {t('settings.monitor.intro')}
+          </p>
+          <div className="setting-row">
+            <span className="lbl">{t('settings.monitor.enable')}</span>
+            <Toggle checked={monitoring} onChange={toggleMonitoring} />
+          </div>
+          {monitoring && (
+            <div className="setting-row">
+              <span className="lbl">{t('settings.monitor.interval')}</span>
+              <select
+                className="field"
+                style={{ width: 'auto' }}
+                value={intervalMin}
+                onChange={(e) => changeInterval(Number(e.target.value))}
+              >
+                {[2, 5, 10, 15, 30, 60].map((m) => (
+                  <option key={m} value={m}>
+                    {t('settings.monitor.everyMin', { m })}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="setting-row">
+            <span className="lbl">{t('settings.monitor.notify')}</span>
+            <Toggle checked={notify} onChange={toggleNotify} />
+          </div>
+          <div className="note" style={{ marginTop: 6 }}>
+            {t('settings.monitor.note')}
           </div>
         </div>
 

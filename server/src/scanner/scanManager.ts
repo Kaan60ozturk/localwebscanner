@@ -6,7 +6,8 @@ import { pingSweep } from './ping.js'
 import { readArpTable } from './arp.js'
 import { lookupVendor } from './oui.js'
 import { discoverServices } from './discovery.js'
-import { upsertDevice, markOffline, commit } from '../store/store.js'
+import { upsertDevice, markOffline, commit, getDevices } from '../store/store.js'
+import { recordPresenceSample } from '../store/presence.js'
 
 /** Reverse-DNS a host with a hard timeout; most LAN devices won't resolve. */
 function resolveHostname(ip: string, timeoutMs = 500): Promise<string | null> {
@@ -51,7 +52,7 @@ class ScanManager extends EventEmitter {
     this.emit('event', event)
   }
 
-  async start(now: number = Date.now()): Promise<void> {
+  async start(now: number = Date.now(), trigger: 'manual' | 'heartbeat' = 'manual'): Promise<void> {
     if (this.running) return
     this.running = true
     this.buffer = []
@@ -60,7 +61,7 @@ class ScanManager extends EventEmitter {
       const net = detectLocalNetwork()
       // total matches the ping-sweep host count so the progress denominator is
       // stable (this machine is added separately as the radar centre).
-      this.push({ type: 'start', total: net.hosts.length, subnet: net.cidr, ts: now })
+      this.push({ type: 'start', total: net.hosts.length, subnet: net.cidr, ts: now, trigger })
 
       // Listen for device self-advertisements concurrently with the ping sweep
       // so it adds no wall-clock time. Fails soft to an empty map.
@@ -124,6 +125,8 @@ class ScanManager extends EventEmitter {
 
       markOffline(onlineIds)
       commit()
+      // Fold this scan into the activity history (bounded, one write).
+      recordPresenceSample(getDevices(), now)
 
       this.push({
         type: 'done',

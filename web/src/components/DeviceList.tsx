@@ -6,6 +6,7 @@ import { useI18n, formatRelative } from '../i18n'
 import { deviceName, ipSort, deviceType, type DeviceCategory } from '../util'
 import { patchDevice, forgetDevice, identifyDevice } from '../api'
 import { Hologram } from './Hologram'
+import { ActivityBars } from './ActivityBars'
 import {
   IconDevice, IconPhone, IconRouter, IconRadar, IconSearch, IconClose, IconTrash,
   IconSpark, IconAlert, IconCheck, IconTV, IconSpeaker, IconPrinter, IconCamera,
@@ -276,7 +277,7 @@ function DeviceDetail({
           />
         </div>
 
-        <div className="detail-rows">
+        <div className="detail-rows" style={{ marginBottom: 18 }}>
           {rows.map(([k, v]) => (
             <div className="detail-row" key={k}>
               <span className="k">{k}</span>
@@ -284,6 +285,13 @@ function DeviceDetail({
             </div>
           ))}
         </div>
+
+        {!device.isSelf && (
+          <>
+            <label className="form-label">{t('device.activity')}</label>
+            <ActivityBars id={device.id} />
+          </>
+        )}
 
         <div className="detail-actions">
           <div className="row">

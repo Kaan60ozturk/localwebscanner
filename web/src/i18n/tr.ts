@@ -90,6 +90,20 @@ export const tr: Dict = {
   'service.camera': 'IP Kamera',
   'service.upnp': 'UPnP servisi',
 
+  'device.activity': 'Aktivite (genelde ne zaman açık)',
+  'activity.empty': 'Henüz yeterli veri yok. Sürekli izlemeyi açık tuttukça bu cihazın aktif saatleri burada oluşur.',
+  'activity.usuallyActive': 'Genelde şu saatlerde aktif: {range}',
+
+  'settings.monitor.title': 'Sürekli İzleme',
+  'settings.monitor.intro':
+    'EvRadar arka planda düzenli aralıklarla sessizce tekrar tarar; böylece uykudaki cihazlar bir an uyandığında yakalanır ve zamanla ağının tam listesi oluşur. Varsayılan kapalı — sadece sen açarsan çalışır.',
+  'settings.monitor.enable': 'Arka plan taramasını aç',
+  'settings.monitor.interval': 'Tarama aralığı',
+  'settings.monitor.everyMin': '{m} dakikada bir',
+  'settings.monitor.notify': 'Yeni cihaz katılınca bildir',
+  'settings.monitor.note':
+    'Her şey yereldir; hiçbir veri internete gitmez. Bildirimler için tarayıcı bir kez izin isteyecektir.',
+
   'alarm.title': 'YABANCI CİHAZ',
   'alarm.body': 'Daha önce görülmemiş {count} cihaz ağa katıldı.',
   'alarm.single': 'Daha önce görülmemiş bir cihaz ağa katıldı.',

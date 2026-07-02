@@ -3,6 +3,7 @@ import type {
   Settings,
   TrustLevel,
   AiIdentifyResult,
+  DevicePresence,
 } from '../../shared/types'
 
 export type PublicSettings = Omit<Settings, 'aiApiKey'> & { aiKeySet: boolean }
@@ -74,4 +75,12 @@ export async function identifyDevice(id: string): Promise<AiIdentifyResult> {
 
 export async function fetchAbout(): Promise<{ version: string; ouiEntries: number }> {
   return json(await fetch('/api/about'))
+}
+
+export async function fetchPresence(id: string): Promise<DevicePresence | null> {
+  return (
+    await json<{ presence: DevicePresence | null }>(
+      await fetch(`/api/devices/${encodeURIComponent(id)}/presence`),
+    )
+  ).presence
 }

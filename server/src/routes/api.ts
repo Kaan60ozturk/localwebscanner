@@ -4,6 +4,7 @@ import type { ScanEvent, TrustLevel } from '../../../shared/types.js'
 import { scanManager } from '../scanner/scanManager.js'
 import { detectLocalNetwork } from '../scanner/network.js'
 import { ouiCount } from '../scanner/oui.js'
+import { reconcileScheduler } from '../scanner/scheduler.js'
 import {
   getDevices,
   getDevice,
@@ -13,6 +14,7 @@ import {
   saveSettings,
   publicSettings,
 } from '../store/store.js'
+import { getDevicePresence } from '../store/presence.js'
 import { identifyDevice, testConnection } from '../ai/ai.js'
 
 export const api = Router()
@@ -45,6 +47,11 @@ api.delete('/devices/:id', (req, res) => {
   const ok = deleteDevice(req.params.id)
   if (!ok) return res.status(404).json({ error: 'Device not found' })
   res.json({ ok: true })
+})
+
+api.get('/devices/:id/presence', (req, res) => {
+  const presence = getDevicePresence(req.params.id)
+  res.json({ presence })
 })
 
 // ---- Scanning --------------------------------------------------------------
@@ -101,7 +108,14 @@ api.put('/settings', (req, res) => {
   // can save other settings without wiping an existing key it never received.
   if (typeof body.aiApiKey === 'string' && body.aiApiKey.length > 0) patch.aiApiKey = body.aiApiKey
   if (body.aiApiKey === '') patch.aiApiKey = '' // explicit clear
+  if (typeof body.presenceMonitoring === 'boolean') patch.presenceMonitoring = body.presenceMonitoring
+  if (typeof body.notifyNewDevices === 'boolean') patch.notifyNewDevices = body.notifyNewDevices
+  if (Number.isFinite(body.presenceIntervalMinutes)) {
+    patch.presenceIntervalMinutes = Math.max(1, Math.min(1440, Math.round(body.presenceIntervalMinutes)))
+  }
   saveSettings(patch)
+  // Start/stop the background heartbeat to match the new settings.
+  reconcileScheduler()
   res.json({ settings: publicSettings() })
 })
 

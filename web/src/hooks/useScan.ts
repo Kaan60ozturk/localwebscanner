@@ -111,6 +111,11 @@ function withLog(s: ScanState, entry: Omit<LogEntry, 'id'>): Pick<ScanState, 'lo
 function reduce(s: ScanState, event: ScanEvent): ScanState {
   switch (event.type) {
     case 'start':
+      // Background heartbeats refresh quietly: no spinner, no progress bar, no
+      // log spam, and the existing unknown-device alarm is preserved.
+      if (event.trigger === 'heartbeat') {
+        return { ...s, subnet: event.subnet, error: null }
+      }
       return {
         ...s,
         scanning: true,
@@ -122,18 +127,19 @@ function reduce(s: ScanState, event: ScanEvent): ScanState {
         ...withLog(s, { kind: 'start', subnet: event.subnet }),
       }
     case 'progress':
-      return { ...s, progress: { done: event.scanned, total: event.total } }
+      // Only a visible (manual) scan drives the progress bar.
+      return s.scanning ? { ...s, progress: { done: event.scanned, total: event.total } } : s
     case 'device': {
       const name =
         event.device.label || event.device.hostname || event.device.vendor || event.device.ip
       const newIds = new Set(s.newIds)
       if (event.isNew && !event.device.isSelf) newIds.add(event.device.id)
-      return {
-        ...s,
-        devices: { ...s.devices, [event.device.id]: event.device },
-        newIds,
-        ...withLog(s, { kind: event.isNew ? 'new' : 'found', ip: event.device.ip, name }),
+      const next = { ...s, devices: { ...s.devices, [event.device.id]: event.device }, newIds }
+      // Log every device on a manual scan; on a heartbeat only log new arrivals.
+      if (event.isNew || s.scanning) {
+        return { ...next, ...withLog(s, { kind: event.isNew ? 'new' : 'found', ip: event.device.ip, name }) }
       }
+      return next
     }
     case 'done': {
       // Keep remembered devices visible: mark everything offline, then overlay
@@ -141,14 +147,16 @@ function reduce(s: ScanState, event: ScanEvent): ScanState {
       const map: Record<string, Device> = {}
       for (const [id, d] of Object.entries(s.devices)) map[id] = { ...d, online: false }
       for (const d of event.devices) map[d.id] = d
-      return {
-        ...s,
-        scanning: false,
-        devices: map,
-        durationMs: event.durationMs,
-        progress: null,
-        ...withLog(s, { kind: 'done', count: event.devices.length }),
+      const next = { ...s, devices: map, progress: null }
+      if (s.scanning) {
+        return {
+          ...next,
+          scanning: false,
+          durationMs: event.durationMs,
+          ...withLog(s, { kind: 'done', count: event.devices.length }),
+        }
       }
+      return next // heartbeat: merge quietly
     }
     case 'error':
       return { ...s, scanning: false, progress: null, error: event.message }

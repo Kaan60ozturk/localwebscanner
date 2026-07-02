@@ -13,6 +13,7 @@ export const PUBLIC_DIR = path.join(ROOT, 'server', 'public')
 
 export const STORE_FILE = path.join(DATA_DIR, 'store.json')
 export const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
+export const PRESENCE_FILE = path.join(DATA_DIR, 'presence.json')
 export const OUI_FILE = path.join(DATA_DIR, 'oui.json')
 
 export function ensureDataDir(): void {
