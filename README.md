@@ -49,7 +49,7 @@ You need [Node.js](https://nodejs.org) (LTS) installed once. Then:
 
 ### The easy way (no terminal)
 
-1. [Download this project as a ZIP](https://github.com/) and unzip it.
+1. [Download this project as a ZIP](https://github.com/Kaan60ozturk/localwebscanner/archive/refs/heads/main.zip) and unzip it.
 2. **Windows:** double-click **`Start-EvRadar.bat`**.
    **macOS / Linux:** run `./start-evradar.sh` in a terminal.
 3. Your browser opens to EvRadar. Press **Start Scan**. That's it.
@@ -59,8 +59,8 @@ The first launch installs everything automatically (needs internet once) and the
 ### The developer way
 
 ```bash
-git clone https://github.com/<you>/evradar.git
-cd evradar
+git clone https://github.com/Kaan60ozturk/localwebscanner.git
+cd localwebscanner
 npm install
 npm start          # builds the UI and opens http://localhost:4777
 ```
@@ -151,6 +151,8 @@ Contributions welcome — the OUI database, translations, and device-naming heur
 
 MIT — see [LICENSE](LICENSE). Use it, learn from it, ship your own.
 
+Built by **[Kaan Öztürk](https://github.com/Kaan60ozturk)**.
+
 ---
 
 <h2 id="-türkçe">🇹🇷 Türkçe</h2>
@@ -190,8 +192,8 @@ Bir kez [Node.js](https://nodejs.org) (LTS) kurman yeterli. Sonra:
 
 **Geliştirici yolu:**
 ```bash
-git clone https://github.com/<sen>/evradar.git
-cd evradar && npm install && npm start
+git clone https://github.com/Kaan60ozturk/localwebscanner.git
+cd localwebscanner && npm install && npm start
 ```
 
 ### ✨ AI tam olarak ne yapabilir?
