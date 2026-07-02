@@ -133,10 +133,19 @@ export function upsertDevice(
   return { device, isNew }
 }
 
-/** Mark every device not in `onlineIds` as offline (still remembered). */
-export function markOffline(onlineIds: Set<string>): void {
+/** A device seen within this window still counts as online even if it missed
+ * the latest scan — power-saving phones drop ~half of all probes, so a single
+ * miss shouldn't flip them offline. Truly-departed devices fall off after it. */
+const ONLINE_GRACE_MS = 15 * 60 * 1000
+
+/**
+ * Update online status after a scan: online if it answered this scan, or if it
+ * was seen recently (grace window). Everything else becomes offline (but is
+ * still remembered).
+ */
+export function markOffline(onlineIds: Set<string>, now: number): void {
   for (const [id, device] of Object.entries(db().devices)) {
-    device.online = onlineIds.has(id)
+    device.online = onlineIds.has(id) || now - device.lastSeen < ONLINE_GRACE_MS
   }
 }
 

@@ -142,10 +142,14 @@ function reduce(s: ScanState, event: ScanEvent): ScanState {
       return next
     }
     case 'done': {
-      // Keep remembered devices visible: mark everything offline, then overlay
-      // the devices detected this scan. A server refetch reconciles afterwards.
+      // Keep remembered devices visible. A device stays "online" if it answered
+      // recently (grace window), so a power-saving phone that missed this one
+      // scan doesn't flicker offline. A server refetch reconciles afterwards.
+      const GRACE_MS = 15 * 60 * 1000
       const map: Record<string, Device> = {}
-      for (const [id, d] of Object.entries(s.devices)) map[id] = { ...d, online: false }
+      for (const [id, d] of Object.entries(s.devices)) {
+        map[id] = { ...d, online: event.ts - d.lastSeen < GRACE_MS }
+      }
       for (const d of event.devices) map[d.id] = d
       const next = { ...s, devices: map, progress: null }
       if (s.scanning) {

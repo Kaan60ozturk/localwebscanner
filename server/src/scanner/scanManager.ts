@@ -123,7 +123,7 @@ class ScanManager extends EventEmitter {
         )
       }
 
-      markOffline(onlineIds)
+      markOffline(onlineIds, now)
       commit()
       // Fold this scan into the activity history (bounded, one write).
       recordPresenceSample(getDevices(), now)
