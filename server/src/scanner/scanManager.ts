@@ -1,10 +1,11 @@
 import { EventEmitter } from 'node:events'
 import dns from 'node:dns'
-import type { Device, ScanEvent } from '../../../shared/types.js'
+import type { Device, DeviceService, ScanEvent } from '../../../shared/types.js'
 import { detectLocalNetwork } from './network.js'
 import { pingSweep } from './ping.js'
 import { readArpTable } from './arp.js'
 import { lookupVendor } from './oui.js'
+import { discoverServices } from './discovery.js'
 import { upsertDevice, markOffline, commit } from '../store/store.js'
 
 /** Reverse-DNS a host with a hard timeout; most LAN devices won't resolve. */
@@ -61,6 +62,12 @@ class ScanManager extends EventEmitter {
       // stable (this machine is added separately as the radar centre).
       this.push({ type: 'start', total: net.hosts.length, subnet: net.cidr, ts: now })
 
+      // Listen for device self-advertisements concurrently with the ping sweep
+      // so it adds no wall-clock time. Fails soft to an empty map.
+      const discoveryPromise = discoverServices(net.address).catch(
+        () => new Map<string, DeviceService[]>(),
+      )
+
       const alive = await pingSweep(net.hosts, {
         onProgress: (scanned, total) => this.push({ type: 'progress', scanned, total }),
       })
@@ -68,12 +75,15 @@ class ScanManager extends EventEmitter {
 
       const arp = await readArpTable()
       const macByIp = new Map(arp.map((e) => [e.ip, e.mac]))
+      const servicesByIp = await discoveryPromise
 
       // Union of every IP we have evidence for, restricted to the scanned subnet.
       const subnetHosts = new Set(net.hosts)
       const candidateIps = new Set<string>()
       for (const e of arp) if (subnetHosts.has(e.ip)) candidateIps.add(e.ip)
       for (const r of alive) candidateIps.add(r.ip)
+      // ICMP-silent devices (TVs, speakers, printers) that still advertise services.
+      for (const ip of servicesByIp.keys()) if (subnetHosts.has(ip)) candidateIps.add(ip)
 
       const onlineIds = new Set<string>()
       const emitted: Device[] = []
@@ -87,8 +97,8 @@ class ScanManager extends EventEmitter {
             latencyMs: 0,
             isSelf: true,
             isGateway: false,
+            services: servicesByIp.get(net.address) ?? null,
           },
-          net.gatewayGuess,
           onlineIds,
           now,
         ),
@@ -104,8 +114,8 @@ class ScanManager extends EventEmitter {
               latencyMs: aliveLatency.get(ip) ?? null,
               isSelf: false,
               isGateway: ip === net.gatewayGuess,
+              services: servicesByIp.get(ip) ?? null,
             },
-            net.gatewayGuess,
             onlineIds,
             now,
           ),
@@ -129,8 +139,14 @@ class ScanManager extends EventEmitter {
   }
 
   private async record(
-    obs: { ip: string; mac: string | null; latencyMs: number | null; isSelf: boolean; isGateway: boolean },
-    _gatewayGuess: string,
+    obs: {
+      ip: string
+      mac: string | null
+      latencyMs: number | null
+      isSelf: boolean
+      isGateway: boolean
+      services: DeviceService[] | null
+    },
     onlineIds: Set<string>,
     now: number,
   ): Promise<Device> {
@@ -146,6 +162,7 @@ class ScanManager extends EventEmitter {
         isSelf: obs.isSelf,
         isGateway: obs.isGateway,
         latencyMs: obs.latencyMs,
+        services: obs.services,
       },
       now,
     )

@@ -120,9 +120,11 @@ export function upsertDevice(
     firstSeen: existing?.firstSeen ?? now,
     lastSeen: now,
     online: true,
-    // Keep a previously discovered vendor/hostname if this scan couldn't resolve one.
+    // Keep a previously discovered vendor/hostname/services if this scan
+    // couldn't resolve one (a device may stay quiet on some scans).
     vendor: observed.vendor ?? existing?.vendor ?? null,
     hostname: observed.hostname ?? existing?.hostname ?? null,
+    services: observed.services ?? existing?.services ?? null,
   }
 
   // Remove any stale key (the ip-keyed ghost we just migrated from).

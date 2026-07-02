@@ -3,6 +3,18 @@
 /** How much we trust a device the radar has seen. */
 export type TrustLevel = 'trusted' | 'unknown' | 'blocked'
 
+/**
+ * A capability a device advertises about itself over SSDP/mDNS multicast — the
+ * device broadcasts these publicly on the LAN, so reading them is fully passive
+ * (no interception). `id` is a normalised token the UI localises (e.g. 'cast',
+ * 'printer', 'dlna-media'); `raw` keeps the original header for debugging.
+ */
+export interface DeviceService {
+  kind: 'ssdp' | 'mdns'
+  id: string
+  raw?: string
+}
+
 /** A device as stored in device memory (persisted across scans). */
 export interface Device {
   /** Stable identity. MAC when known, otherwise `ip:<address>` as a fallback key. */
@@ -31,6 +43,8 @@ export interface Device {
   online: boolean
   /** Round-trip latency in ms from the last successful ping, or null. */
   latencyMs: number | null
+  /** Services the device advertises over SSDP/mDNS, or null if none/unscanned. */
+  services?: DeviceService[] | null
 }
 
 /** A live event streamed from the server while a scan runs. */

@@ -32,6 +32,7 @@ Everything runs on your own machine. **No account, no cloud, no telemetry.** You
 ## ✨ Features
 
 - **🛰️ Live radar** — a sweeping, animated radar; devices appear as blips as they're discovered.
+- **🪩 Holographic device identity** — EvRadar guesses what each device *is* (phone, TV, printer, speaker, console, NAS…) and renders it as a floating cyan hologram, enriched by the services the device advertises about itself over SSDP — all passive, nothing intercepted.
 - **🚨 Unknown-device alarm** — EvRadar remembers every device it has ever seen; a brand-new one triggers a pulsing red alert.
 - **📊 Command-center dashboard** — vendor breakdown donut, device-presence timeline, live scan log, and stat tiles.
 - **🏷️ Name & trust devices** — rename "192.168.1.57" to "Mom's iPad" and mark it as trusted so it never alarms again.
@@ -127,7 +128,8 @@ npm run update-oui
 
 ## 🗺️ Roadmap
 
-- [ ] mDNS / SSDP for friendlier device names
+- [x] Passive SSDP service discovery + holographic device shapes
+- [ ] mDNS/Bonjour for even richer friendly names
 - [ ] Scheduled background scans + desktop notification on new devices
 - [ ] Per-device history graph (online/offline over time)
 - [ ] Export the vendor DB updater to a GitHub Action
@@ -163,6 +165,7 @@ Her şey kendi bilgisayarında çalışır. **Hesap yok, bulut yok, telemetri yo
 ### ✨ Özellikler
 
 - **🛰️ Canlı radar** — dönen animasyonlu radar; cihazlar keşfedildikçe blip olarak belirir.
+- **🪩 Holografik cihaz kimliği** — EvRadar her cihazın *ne olduğunu* tahmin eder (telefon, TV, yazıcı, hoparlör, konsol, NAS…) ve onu yüzen cyan bir hologram olarak çizer; cihazların SSDP ile kendi yayınladığı servislerle zenginleştirir — hepsi pasif, hiçbir şey dinlenmez.
 - **🚨 Yabancı cihaz alarmı** — EvRadar gördüğü her cihazı hatırlar; yepyeni bir tanesi kırmızı alarm çalar.
 - **📊 Komuta merkezi paneli** — üretici dağılımı donut'ı, cihaz varlık zaman şeridi, canlı tarama kaydı ve sayaçlar.
 - **🏷️ Cihazları adlandır ve güven ata** — "192.168.1.57"yi "Annemin iPad'i" yap ve güvenilir işaretle, bir daha alarm çalmasın.

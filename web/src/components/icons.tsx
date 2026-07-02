@@ -100,3 +100,56 @@ export const IconPencil = (p: P) => (
     <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
   </svg>
 )
+export const IconTV = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="5" width="18" height="12" rx="2" />
+    <path d="M8 21h8M12 17v4" />
+  </svg>
+)
+export const IconSpeaker = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="6" y="3" width="12" height="18" rx="3" />
+    <circle cx="12" cy="15" r="3" />
+    <circle cx="12" cy="7" r="1.2" />
+  </svg>
+)
+export const IconPrinter = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M7 9V4h10v5" />
+    <rect x="4" y="9" width="16" height="8" rx="2" />
+    <rect x="7" y="14" width="10" height="6" />
+    <path d="M17 12.5h.01" />
+  </svg>
+)
+export const IconCamera = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 15a8 8 0 0 1 16 0z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 15v5" />
+  </svg>
+)
+export const IconConsole = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="2" y="8" width="20" height="9" rx="4.5" />
+    <path d="M7 11v3M5.5 12.5h3M15.5 12h.01M18 13.5h.01" />
+  </svg>
+)
+export const IconLaptop = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="5" y="5" width="14" height="10" rx="1.5" />
+    <path d="M2 19h20l-1-3H3z" />
+  </svg>
+)
+export const IconNas = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="7" y="3" width="10" height="18" rx="2" />
+    <path d="M7 8h10M7 13h10" />
+    <path d="M14 5.5h.01" />
+  </svg>
+)
+export const IconChip = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="8" y="8" width="8" height="8" rx="1" />
+    <path d="M10 8V5M14 8V5M10 19v-3M14 19v-3M8 10H5M8 14H5M19 10h-3M19 14h-3" />
+  </svg>
+)

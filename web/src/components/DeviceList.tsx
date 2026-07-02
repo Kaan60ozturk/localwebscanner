@@ -3,18 +3,36 @@ import type { Device } from '../../../shared/types'
 import type { AiIdentifyResult } from '../../../shared/types'
 import { isPrivateMac } from '../../../shared/mac'
 import { useI18n, formatRelative } from '../i18n'
-import { deviceName, ipSort } from '../util'
+import { deviceName, ipSort, deviceType, type DeviceCategory } from '../util'
 import { patchDevice, forgetDevice, identifyDevice } from '../api'
-import { IconDevice, IconPhone, IconRouter, IconShield, IconRadar, IconSearch, IconClose, IconTrash, IconSpark, IconAlert, IconCheck } from './icons'
+import { Hologram } from './Hologram'
+import {
+  IconDevice, IconPhone, IconRouter, IconRadar, IconSearch, IconClose, IconTrash,
+  IconSpark, IconAlert, IconCheck, IconTV, IconSpeaker, IconPrinter, IconCamera,
+  IconConsole, IconLaptop, IconNas, IconChip,
+} from './icons'
 
 type Filter = 'all' | 'online' | 'unknown'
 
+const CATEGORY_ICON: Record<DeviceCategory, typeof IconDevice> = {
+  self: IconRadar,
+  router: IconRouter,
+  phone: IconPhone,
+  laptop: IconLaptop,
+  desktop: IconDevice,
+  tv: IconTV,
+  speaker: IconSpeaker,
+  printer: IconPrinter,
+  console: IconConsole,
+  camera: IconCamera,
+  nas: IconNas,
+  iot: IconChip,
+  unknown: IconDevice,
+}
+
 function DeviceIcon({ d }: { d: Device }) {
-  if (d.isSelf) return <IconRadar />
-  if (d.isGateway) return <IconRouter />
-  if (d.trust === 'trusted') return <IconShield />
-  if (isPrivateMac(d.mac)) return <IconPhone />
-  return <IconDevice />
+  const Icon = CATEGORY_ICON[deviceType(d)]
+  return <Icon />
 }
 
 function iconClass(d: Device): string {
@@ -200,6 +218,7 @@ function DeviceDetail({
     }
   }
 
+  const cat = deviceType(device)
   const rows: Array<[string, string]> = [
     ['IP', device.ip],
     ['MAC', device.mac ?? '—'],
@@ -212,25 +231,38 @@ function DeviceDetail({
   return (
     <div className="overlay" onClick={onClose}>
       <div className="drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="drawer-head">
-          <div className="detail-hero">
-            <div className={`dev-ico ${iconClass(device)}`}>
-              <DeviceIcon d={device} />
-            </div>
-            <div>
-              <h2>{deviceName(device, t('devices.unknownVendor'))}</h2>
-              <div className="dev-meta">
-                <span className={`chip ${device.online ? 'chip-good' : ''}`}>
-                  {device.online ? t('devices.online') : t('devices.offline')}
-                </span>{' '}
-                {isNew && <span className="chip chip-critical">{t('alarm.title')}</span>}
-              </div>
-            </div>
-          </div>
+        <div className="drawer-head" style={{ marginBottom: 4 }}>
+          <span />
           <button className="btn icon-btn btn-ghost" onClick={onClose} aria-label={t('device.close')}>
             <IconClose />
           </button>
         </div>
+
+        <Hologram category={cat} />
+        <div className="holo-type">{t(`type.${cat}`)}</div>
+
+        <div style={{ textAlign: 'center', marginBottom: 16 }}>
+          <h2 style={{ marginBottom: 8 }}>{deviceName(device, t('devices.unknownVendor'))}</h2>
+          <div className="dev-meta" style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <span className={`chip ${device.online ? 'chip-good' : ''}`}>
+              {device.online ? t('devices.online') : t('devices.offline')}
+            </span>
+            {isNew && <span className="chip chip-critical">{t('alarm.title')}</span>}
+          </div>
+        </div>
+
+        {device.services && device.services.length > 0 && (
+          <>
+            <label className="form-label">{t('device.services')}</label>
+            <div className="service-chips">
+              {device.services.map((s) => (
+                <span key={s.id} className="chip chip-accent">
+                  {t(`service.${s.id}`)}
+                </span>
+              ))}
+            </div>
+          </>
+        )}
 
         <label className="form-label">{t('device.rename')}</label>
         <div className="dev-toolbar" style={{ marginBottom: 18 }}>
